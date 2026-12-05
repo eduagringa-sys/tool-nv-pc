@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RE4 UHD PC – Firepower e capacidade</title>
+<style>
+:root{--bg:#e8ecef;--ink:#1c2228;--mut:#5d6872;--line:#c3cbd1;--acc:#4a5d23;--accink:#fff;--bad:#a3262a;--box:#f6f8f9;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#171b1f;--ink:#e4e8eb;--mut:#93a0aa;--line:#2f373e;--acc:#9bb35a;--accink:#14180c;--bad:#ef7b7e;--box:#1f2428;color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:20px 16px 48px}
+main{max-width:760px;margin:0 auto}
+h1{font:700 1.5rem/1.2 Georgia,"Times New Roman",serif;margin:0 0 4px}
+p.sub{margin:0 0 20px;color:var(--mut)}
+.file{display:block;background:var(--box);border:1.5px dashed var(--line);padding:16px;border-radius:6px;cursor:pointer}
+.file input{display:block;margin-top:8px;max-width:100%}
+.file:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+#info{margin:10px 0 0;color:var(--mut);font-size:.9rem;min-height:1.3em}
+#lista{margin-top:16px;border-top:1px solid var(--line)}
+details{border-bottom:1px solid var(--line);padding:4px 0}
+summary{cursor:pointer;padding:10px 0;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+summary span{font-weight:400;font-size:.85rem;color:var(--mut)}
+summary span.bad{color:var(--bad)}
+h3{font-size:.95rem;margin:12px 0 6px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.c label{display:block;font-size:.75rem;color:var(--mut)}
+.c input{width:100%;font:600 1rem ui-monospace,Consolas,Menlo,monospace;padding:7px;border:1.5px solid var(--line);border-radius:5px;background:var(--box);color:var(--ink);text-align:right}
+.c input:focus{outline:2px solid var(--acc);border-color:var(--acc)}
+.c input.x{border-color:var(--bad)}
+.c small{display:block;font:.72rem ui-monospace,Consolas,Menlo,monospace;color:var(--mut);text-align:right;margin-top:2px}
+.at{font:.8rem ui-monospace,Consolas,Menlo,monospace;color:var(--mut);margin-top:10px;word-break:break-all}
+.sel{margin:6px 0;font-size:.85rem}
+.sel select{font:inherit;padding:4px;max-width:100%}
+.aviso{color:var(--bad);font-size:.85rem;margin:8px 0}
+button.main{background:var(--acc);color:var(--accink);width:100%;margin-top:20px;padding:14px;font:600 1.05rem system-ui,sans-serif;border-radius:5px;border:0;cursor:pointer}
+button.main:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+#msg{margin-top:14px;min-height:1.4em;font-size:.95rem}
+#msg.err{color:var(--bad)}
+.nota{margin-top:28px;color:var(--mut);font-size:.85rem}
+</style>
+</head>
+<body>
+<main>
+<h1>Firepower e capacidade – RE4 UHD (PC)</h1>
+<p class="sub">Escolha o EXE do jogo, edite os valores de cada arma e baixe o arquivo alterado. Nada sai do seu aparelho.</p>
+
+<label class="file">Executável do jogo (bio4.exe)
+<input type="file" id="arq">
+</label>
+<div id="info" aria-live="polite"></div>
+<div id="lista"></div>
+
+<button type="button" class="main" id="gravar" disabled>Gravar e baixar EXE</button>
+<div id="msg" role="status"></div>
+
+<p class="nota">A ferramenta procura os arrays de bytes no EXE e só grava nos campos que você mudou. Embaixo de cada valor aparece o hex que vai ser gravado. Se uma arma não for encontrada, ela é pulada. Faça backup do EXE original. Capacidade muito alta pode quebrar o inventário ou a tela do jogo.</p>
+</main>
+
+<script>
+const H=s=>s.trim().split(/\s+/).map(h=>parseInt(h,16));
+const R=(a,n)=>Array(n).fill(a).join(' ');
+const ARMAS=[
+{n:'Handgun',fp:'00 00 80 3F 9A 99 99 3F 33 33 B3 3F CD CC CC 3F 66 66 E6 3F 00 00 00 40',at:'23 00 00 02 00 01 04 00 0A 00 0D 00 10 00 13 00 16 00 19 00 00 00'},
+{n:'Red9',fp:'CD CC CC 3F 66 66 E6 3F 66 66 06 40 00 00 20 40 00 00 40 40 CD CC 6C 40 00 00 D0 40',at:'25 00 00 03 00 01 04 00 08 00 0A 00 0C 00 0F 00 12 00 16 00 00 00'},
+{n:'Punisher',fp:'66 66 66 3F CD CC 8C 3F 66 66 A6 3F 00 00 C0 3F 9A 99 D9 3F 33 33 F3 3F 33 33 F3 3F',at:'21 00 00 01 00 01 04 00 0A 00 0D 00 10 00 14 00 18 00 1C 00 00 00'},
+{n:'Blacktail',fp:'CD CC CC 3F 66 66 E6 3F 00 00 00 40 33 33 13 40 CD CC 2C 40 CD CC 4C 40 00 00 90 40',at:'27 00 00 04 00 01 04 00 0F 00 12 00 15 00 19 00 1E 00 23 00 00 00'},
+{n:'Broken',fp:'00 00 50 41 00 00 70 41 00 00 88 41 00 00 A0 41 00 00 C0 41 00 00 E0 41 00 00 48 42',at:'29 00 00 05 00 00 00 00 06 00 08 00 0A 00 0C 00 00 00 00 00 00 00'},
+{n:'Killer7',fp:'00 00 C8 41 00 00 F0 41 00 00 0C 42 00 00 0C 42',at:'2A 00 00 06 00 01 00 00 07 00 0A 00 0E 00 00 00 00 00 00 00 00 00'},
+{n:'Shotgun',fp:'00 00 80 40 00 00 90 40 00 00 A0 40 00 00 C0 40 00 00 E0 40 00 00 00 41 00 00 00 41',at:'2C 00 00 07 00 00 18 00 06 00 08 00 0A 00 0C 00 0F 00 12 00 00 00'},
+{n:'Riotgun',fp:'00 00 A0 40 00 00 B0 40 00 00 C0 40 00 00 D0 40 00 00 E0 40 00 00 00 41 00 00 20 41',at:'94 00 00 21 00 00 18 00 07 00 09 00 0B 00 0D 00 0F 00 11 00 00 00'},
+{n:'Striker',fp:'00 00 C0 40 00 00 E0 40 00 00 00 41 00 00 10 41 00 00 20 41 00 00 40 41',at:'2D 00 00 08 00 00 18 00 0C 00 0E 00 10 00 14 00 18 00 1C 00 64 00'},
+{n:'Rifle',fp:'00 00 80 40 00 00 A0 40 00 00 C0 40 00 00 00 41 00 00 20 41 00 00 40 41 00 00 F0 41',at:'2E 00 00 09 00 01 07 00 05 00 07 00 09 00 0C 00 0F 00 12 00 00 00'},
+{n:'Rifle semi',fp:'00 00 E0 40 00 00 00 41 00 00 10 41 00 00 30 41 00 00 50 41 00 00 70 41',at:'2F 00 00 0A 00 01 07 00 0A 00 0C 00 0E 00 11 00 14 00 18 00 00 00'},
+{n:'Handcannon',fp:'00 00 F0 41 00 00 0C 42 00 00 20 42 00 00 34 42 00 00 48 42 00 00 70 42 CD CC C7 42',at:'37 00 00 0F 00 00 1A 00 03 00 04 00 05 00 06 00 08 00 0A 00 00 80'},
+{n:'Chicago',fp:R('00 00 20 41',7),at:'34 00 00 0C 00 00 6A 00 14 00 19 00 1E 00 23 00 28 00 32 00 00 80'},
+{n:'TMP',fp:'CD CC CC 3E 00 00 00 3F 9A 99 19 3F CD CC 4C 3F 00 00 80 3F 9A 99 99 3F 66 66 E6 3F',at:'30 00 00 0B 00 02 20 00 1E 00 32 00 64 00 96 00 C8 00 FA 00 00 00'},
+{n:'Custom TMP',fp:null,at:'3E 00 00 0B 00 00 20 00 1E 00 32 00 64 00 96 00 C8 00 FA 00 00 00'}
+].map(a=>({...a,fp:a.fp&&H(a.fp),at:H(a.at)}));
+
+const $=id=>document.getElementById(id);
+const hex=(v,l)=>v.toString(16).toUpperCase().padStart(l,'0');
+let dados=null,nome='bio4.exe';
+
+const fdec=v=>{let s=String(Number(v.toPrecision(7)));return /[.e]/.test(s)?s:s+'.0'};
+const fbytes=v=>{const b=new DataView(new ArrayBuffer(4));b.setFloat32(0,v,true);return [0,1,2,3].map(i=>hex(b.getUint8(i),2)).join(' ')};
+const ubytes=v=>hex(v&255,2)+' '+hex(v>>8,2);
+const lerF=(d,p)=>new DataView(d.buffer,d.byteOffset+p,4).getFloat32(0,true);
+const lerU=(d,p)=>d[p]|(d[p+1]<<8);
+
+function achar(d,pat){
+  const r=[],f=pat[0],n=pat.length,e=d.length-n;
+  for(let p=0;p<=e;p++){
+    if(d[p]!==f)continue;
+    let k=1;while(k<n&&d[p+k]===pat[k])k++;
+    if(k===n)r.push(p);
+  }
+  return r;
+}
+
+function campo(rotulo,valor,hexTxt,parse,eh){
+  const c=document.createElement('div');c.className='c';
+  const l=document.createElement('label');l.textContent=rotulo;
+  const i=document.createElement('input');i.type='text';i.inputMode='decimal';i.value=valor;i.dataset.orig=valor;
+  i.setAttribute('aria-label',rotulo);
+  const s=document.createElement('small');s.textContent=hexTxt;
+  i.addEventListener('input',()=>{
+    const v=parse(i.value);
+    i.classList.toggle('x',v===null);
+    s.textContent=v===null?'inválido':eh(v);
+  });
+  c.append(l,i,s);c.get=()=>parse(i.value);c.mudou=()=>i.value!==i.dataset.orig;
+  return c;
+}
+const pF=t=>{const v=Number(String(t).replace(',','.'));return t.trim()!==''&&isFinite(v)&&v>=0&&v<=100000?v:null};
+const pU=t=>{const v=Number(t);return t.trim()!==''&&Number.isInteger(v)&&v>=0&&v<=65535?v:null};
+
+function seletor(pos,w,chave){
+  const d=document.createElement('div');d.className='sel';
+  if(pos.length===0){d.className='aviso';d.textContent='Array não encontrado no EXE. Essa parte será pulada.';return d}
+  if(pos.length===1){w[chave]=pos[0];return null}
+  d.textContent='Encontrado em '+pos.length+' lugares. Escolha qual alterar: ';
+  const s=document.createElement('select');
+  s.add(new Option('(nenhum)',''));
+  pos.forEach(p=>s.add(new Option('offset '+hex(p,8),p)));
+  s.addEventListener('change',()=>{w[chave]=s.value===''?undefined:Number(s.value)});
+  d.append(s);return d;
+}
+
+function montar(){
+  const L=$('lista');L.textContent='';
+  ARMAS.forEach(w=>{
+    w.fpPos=w.fp?achar(dados,w.fp):[];w.atPos=achar(dados,w.at);
+    w.pf=undefined;w.pa=undefined;w.fIn=[];w.cIn=[];
+    const det=document.createElement('details');
+    const sm=document.createElement('summary');
+    const ok=w.atPos.length>0&&(!w.fp||w.fpPos.length>0);
+    sm.append(w.n);
+    const st=document.createElement('span');st.textContent=ok?'encontrada':'incompleta';if(!ok)st.className='bad';
+    sm.append(st);det.append(sm);
+
+    if(w.fp){
+      const h=document.createElement('h3');h.textContent='Firepower';det.append(h);
+      const s=seletor(w.fpPos,w,'pf');if(s)det.append(s);
+      if(w.fpPos.length){
+        const g=document.createElement('div');g.className='g';
+        for(let i=0;i<w.fp.length/4;i++){
+          const v=lerF(new Uint8Array(w.fp),i*4);
+          const c=campo(String(i+1),fdec(v),fbytes(v),pF,fbytes);
+          w.fIn.push(c);g.append(c);
+        }
+        det.append(g);
+      }
+    }else{
+      const p=document.createElement('p');p.className='at';p.textContent='Firepower: usa o mesmo array da TMP. Edite na TMP.';det.append(p);
+    }
+
+    const s2=seletor(w.atPos,w,'pa');
+    if(w.atPos.length){
+      const h2=document.createElement('h3');h2.textContent='Capacidade';det.append(h2);
+      if(s2)det.append(s2);
+      const g=document.createElement('div');g.className='g';
+      for(let i=0;i<7;i++){
+        const v=lerU(new Uint8Array(w.at),8+i*2);
+        const c=campo(i<6?String(i+1):'extra',String(v),ubytes(v),pU,ubytes);
+        w.cIn.push(c);g.append(c);
+      }
+      det.append(g);
+    }else{
+      const h2=document.createElement('h3');h2.textContent='Capacidade';det.append(h2);
+      if(s2)det.append(s2);
+    }
+    L.append(det);
+  });
+}
+
+$('arq').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  $('msg').textContent='';$('msg').className='';
+  $('info').textContent='Procurando os arrays no arquivo…';
+  await new Promise(r=>setTimeout(r,30));
+  dados=new Uint8Array(await f.arrayBuffer());nome=f.name;
+  montar();
+  $('info').textContent=f.name+' · '+dados.length.toLocaleString('pt-BR')+' bytes';
+  const algum=ARMAS.some(w=>w.atPos.length);
+  $('gravar').disabled=!algum;
+  if(!algum){$('msg').className='err';$('msg').textContent='Nenhuma arma encontrada. Confira se esse é o EXE do RE4 UHD.'}
+});
+
+$('gravar').addEventListener('click',()=>{
+  const out=new Uint8Array(dados),dv=new DataView(out.buffer),feito=[];
+  for(const w of ARMAS){
+    let n=0;
+    if(w.pf!==undefined)w.fIn.forEach((c,i)=>{
+      if(!c.mudou())return;const v=c.get();
+      if(v===null)throw 0;dv.setFloat32(w.pf+i*4,v,true);n++;
+    });
+    if(w.pa!==undefined)w.cIn.forEach((c,i)=>{
+      if(!c.mudou())return;const v=c.get();
+      if(v===null)throw 0;dv.setUint16(w.pa+8+i*2,v,true);n++;
+    });
+    if(n)feito.push(w.n+' ('+n+')');
+  }
+  if(!feito.length){$('msg').className='err';$('msg').textContent='Nenhum valor foi alterado.';return}
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([out],{type:'application/octet-stream'}));
+  a.download=nome;document.body.append(a);a.click();a.remove();
+  $('msg').className='';$('msg').textContent='Baixado. Armas alteradas: '+feito.join(', ')+'.';
+});
+window.addEventListener('error',()=>{$('msg').className='err';$('msg').textContent='Tem campo com valor inválido (em vermelho). Corrija e tente de novo.'});
+</script>
+</body>
+</html>

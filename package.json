@@ -1,0 +1,12 @@
+{
+  "name": "tool-nv-pc",
+  "version": "1.0.0",
+  "main": "main.js",
+  "scripts": {
+    "build": "electron-packager . ToolNV --platform=win32 --arch=x64 --out=dist"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-packager": "^17.1.2"
+  }
+}
